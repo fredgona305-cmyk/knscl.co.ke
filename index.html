@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KNSCL - Kenya National Sports Club League</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; z-index: 50; }
+        .modal.show { display: flex; }
+        .form-label { display: block; font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.25rem; }
+        .form-input { width: 100%; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0.5rem; font-size: 0.875rem; }
+        .form-input:focus { outline: none; border-color: #1e3a8a; }
+        .team-logo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 1rem; }
+        .team-logo-item { cursor: pointer; border: 2px solid transparent; border-radius: 0.5rem; padding: 0.5rem; text-align: center; background: white; position: relative; }
+        .team-logo-item:hover, .team-logo-item.active { border-color: #1e3a8a; background-color: #eff6ff; }
+        .team-logo-item img { width: 60px; height: 60px; object-fit: contain; }
+        .player-card { border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 1rem; background: white; }
+        .player-photo { width: 35px; height: 45px; object-fit: cover; border-radius: 0.25rem; cursor: pointer; }
+        .notification { position: fixed; top: 20px; right: 20px; padding: 1rem; border-radius: 0.5rem; color: white; z-index: 100; }
+        .notification.success { background: #16a34a; }
+        .notification.error { background: #dc2626; }
+        .notification.warning { background: #f59e0b; }
+        .date-nav { display: flex; overflow-x: auto; gap: 0.5rem; padding: 0.5rem; background: white; border-radius: 0.5rem; margin-bottom: 1rem; }
+        .date-nav-item { padding: 0.5rem 1rem; border-radius: 0.375rem; white-space: nowrap; cursor: pointer; }
+        .date-nav-item.active { background: #1e3a8a; color: white; }
+        .form-indicator { display: flex; gap: 0.25rem; }
+        .form-indicator span { padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.625rem; font-weight: 700; }
+        .form-w { background: #d1fae5; color: #065f46; }
+        .form-d { background: #fef3c7; color: #92400e; }
+        .form-l { background: #fee2e2; color: #991b1b; }
+        .back-btn { color: #1e3a8a; font-weight: 600; cursor: pointer; margin-bottom: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .back-btn:hover { text-decoration: underline; }
+        .match-card { border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 1rem; background: white; }
+        .delete-icon { color: red; cursor: pointer; margin-left: 0.5rem; }
+        .delete-icon:hover { color: darkred; }
+        .points-large { font-size: 1.25rem; font-weight: 800; }
+        .suspended-badge { background: #fee2e2; color: #991b1b; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 600; }
+        .event-column { flex: 1; padding: 1rem; background: #f9fafb; border-radius: 0.5rem; }
+        .event-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+        .welcome-screen { text-align: center; padding: 3rem; background: white; border-radius: 1rem; margin-bottom: 2rem; }
+        .player-number { background: #1e3a8a; color: white; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; }
+        
+        /* PROFESSIONAL PLAYING CARD STYLES */
+        .playing-card-preview {
+            width: 650px;
+            height: 410px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            font-family: 'Arial', sans-serif;
+            border: 3px solid #1e3a8a;
+        }
+        
+        /* Decorative corners */
+        .card-corner {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            z-index: 1;
+        }
+        .card-corner-tl { top: 0; left: 0; border-radius: 0 0 30px 0; }
+        .card-corner-tr { top: 0; right: 0; border-radius: 0 0 0 30px; }
+        .card-corner-bl { bottom: 0; left: 0; border-radius: 0 30px 0 0; }
+        .card-corner-br { bottom: 0; right: 0; border-radius: 30px 0 0 0; }
+        
+        /* Header */
+        .card-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            position: relative;
+            z-index: 2;
+            margin: 10px 15px 0;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .card-header-title {
+            font-size: 26px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .card-header-logo {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+        }
+        
+        /* Sub-branch - LARGER */
+        .card-subbranch {
+            background: linear-gradient(90deg, #16a34a 0%, #22c55e 100%);
+            padding: 14px 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            text-align: center;
+            margin: 10px 15px;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 2;
+        }
+        
+        /* Main Content */
+        .card-body {
+            background: white;
+            padding: 20px;
+            display: flex;
+            gap: 25px;
+            position: relative;
+            z-index: 2;
+            margin: 10px 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        /* Watermark */
+        .card-watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 280px;
+            height: 280px;
+            opacity: 0.08;
+            z-index: 0;
+        }
+        
+        /* Photo Section */
+        .card-photo-section {
+            position: relative;
+            z-index: 1;
+            flex-shrink: 0;
+        }
+        .card-photo {
+            width: 150px;
+            height: 180px;
+            border: 4px solid #dc2626;
+            object-fit: cover;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        /* Info Section */
+        .card-info {
+            flex: 1;
+            position: relative;
+            z-index: 1;
+            padding-left: 10px;
+        }
+        .card-info-row {
+            margin-bottom: 12px;
+        }
+        .card-info-label {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 3px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .card-info-value {
+            font-size: 19px;
+            font-weight: bold;
+            color: #111827;
+            text-transform: uppercase;
+        }
+        .card-info-value-large {
+            font-size: 22px;
+            font-weight: bold;
+            color: #1e3a8a;
+            text-transform: uppercase;
+        }
+        .card-season {
+            font-size: 24px;
+            font-weight: bold;
+            color: #16a34a;
+            margin-top: 15px;
+            text-align: right;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        /* Bottom Section */
+        .card-bottom {
+            background: linear-gradient(90deg, #1e3a8a 0%, #3b82f6 100%);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 0 15px 10px;
+            border-radius: 8px;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .card-number {
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 15px;
+            border-radius: 6px;
+        }
+        .card-validity {
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        /* Footer Design */
+        .card-footer {
+            height: 45px;
+            background: linear-gradient(90deg, #000 50%, #dc2626 50%, #dc2626 75%, #16a34a 75%);
+            position: relative;
+            margin: 0 15px 15px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .card-footer-stripes {
+            position: absolute;
+            left: 15px;
+            top: 7px;
+            display: flex;
+            gap: 6px;
+        }
+        .card-footer-stripe {
+            width: 10px;
+            height: 30px;
+            background: white;
+            transform: skewX(-20deg);
+            border-radius: 2px;
+        }
+        
+        /* Security badge */
+        .security-badge {
+            position: absolute;
+            bottom: 70px;
+            right: 20px;
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            z-index: 3;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Notification -->
+    <div id="notification" class="notification hidden"></div>
+
+    <!-- Navigation -->
+    <nav class="bg-blue-900 shadow-md fixed w-full z-10 top-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+                    <img id="nav-logo" src="" class="h-10 w-10" style="background: transparent;">
+                    <div>
+                        <span id="nav-league-name" class="font-bold text-xl text-white">KNSCL</span>
+                        <span id="nav-season" class="text-sm text-blue-200 ml-2">(2024/2025)</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span id="user-display" class="text-white text-sm hidden"></span>
+                    <button id="btn-login" onclick="openLogin()" class="bg-white text-blue-900 px-4 py-2 rounded text-sm font-medium">Login</button>
+                    <button id="btn-logout" onclick="doLogout()" class="hidden bg-red-600 text-white px-4 py-2 rounded text-sm font-medium">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="pt-24 pb-10 max-w-7xl mx-auto px-4">
+
+        <!-- HOME PAGE -->
+        <div id="page-home" class="page active">
+            <div class="bg-white rounded-lg shadow-lg mb-8">
+                <div class="bg-gradient-to-r from-blue-900 to-blue-700 h-64 flex items-center justify-center">
+                    <div class="text-center text-white">
+                        <h1 id="home-title" class="text-5xl font-bold mb-2">KNSCL Premier League</h1>
+                        <p id="home-season" class="text-xl">Season 2024/2025</p>
+                    </div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div onclick="showPage('page-standings')" class="bg-white p-6 rounded shadow cursor-pointer hover:shadow-lg">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-trophy text-green-600 text-xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">Standings</h3>
+                    </div>
+                    <p class="text-gray-600 text-sm">View league table</p>
+                </div>
+                <div onclick="showPage('page-fixtures')" class="bg-white p-6 rounded shadow cursor-pointer hover:shadow-lg">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-calendar-alt text-blue-600 text-xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">Fixtures</h3>
+                    </div>
+                    <p class="text-gray-600 text-sm">Matches & results</p>
+                </div>
+                <div onclick="showPage('page-teams')" class="bg-white p-6 rounded shadow cursor-pointer hover:shadow-lg">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="h-12 w-12 bg-purple-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-users text-purple-600 text-xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">Teams</h3>
+                    </div>
+                    <p class="text-gray-600 text-sm">All teams</p>
+                </div>
+                <div onclick="showPage('page-scorers')" class="bg-white p-6 rounded shadow cursor-pointer hover:shadow-lg">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="h-12 w-12 bg-yellow-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-futbol text-yellow-600 text-xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">Top Scorers</h3>
+                    </div>
+                    <p class="text-gray-600 text-sm">Goals & cards</p>
+                </div>
+            </div>
+            <div class="bg-white rounded shadow p-6">
+                <h2 class="text-2xl font-bold mb-4">Latest News</h2>
+                <div id="news-container" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- STANDINGS PAGE -->
+        <div id="page-standings" class="page">
+            <div class="back-btn" onclick="goHome()"><i class="fas fa-arrow-left"></i> Back to Home</div>
+            <h2 class="text-2xl font-bold mb-4">League Standings</h2>
+            <div class="bg-white shadow rounded-lg overflow-x-auto">
+                <table class="min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pos</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Team</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">P</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">W</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">D</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">L</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">GF</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">GA</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">GD</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pts</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Form</th>
+                        </tr>
+                    </thead>
+                    <tbody id="standings-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- FIXTURES PAGE -->
+        <div id="page-fixtures" class="page">
+            <div class="back-btn" onclick="goHome()"><i class="fas fa-arrow-left"></i> Back to Home</div>
+            <h2 class="text-2xl font-bold mb-4">Fixtures & Results</h2>
+            <div id="date-nav" class="date-nav"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white shadow rounded-lg p-6">
+                    <h3 class="font-bold text-lg mb-4 text-blue-900"><i class="fas fa-calendar-day mr-2"></i>Upcoming Fixtures</h3>
+                    <div id="fixtures-list" class="space-y-4"></div>
+                </div>
+                <div class="bg-white shadow rounded-lg p-6">
+                    <h3 class="font-bold text-lg mb-4 text-green-600"><i class="fas fa-check-circle mr-2"></i>Latest Results</h3>
+                    <div id="results-list" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TEAMS PAGE -->
+        <div id="page-teams" class="page">
+            <div class="back-btn" onclick="goHome()"><i class="fas fa-arrow-left"></i> Back to Home</div>
+            <h2 class="text-2xl font-bold mb-4">Participating Teams</h2>
+            <div id="teams-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+            <div id="team-detail-view" class="hidden mt-6">
+                <div class="back-btn" onclick="showTeamsOverview()"><i class="fas fa-arrow-left"></i> Back to All Teams</div>
+                <div class="bg-white shadow rounded-lg p-6 mb-6">
+                    <div class="flex items-center gap-4">
+                        <img id="detail-logo" class="h-20 w-20">
+                        <div>
+                            <h3 id="detail-name" class="text-2xl font-bold"></h3>
+                            <p id="detail-ground" class="text-gray-600"></p>
+                            <p id="detail-manager" class="text-gray-600"></p>
+                        </div>
+                    </div>
+                </div>
+                <h3 class="text-xl font-bold mb-4">Squad - Approved Players</h3>
+                <div id="team-players" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- TOP SCORERS PAGE -->
+        <div id="page-scorers" class="page">
+            <div class="back-btn" onclick="goHome()"><i class="fas fa-arrow-left"></i> Back to Home</div>
+            <h2 class="text-2xl font-bold mb-4">Top Scorers & Discipline</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white shadow rounded-lg p-6">
+                    <h3 class="font-bold text-lg mb-4 text-green-600">Top Scorers</h3>
+                    <ol id="scorers-list" class="space-y-3"></ol>
+                </div>
+                <div class="bg-white shadow rounded-lg p-6">
+                    <h3 class="font-bold text-lg mb-4 text-red-600">Disciplinary</h3>
+                    <ol id="cards-list" class="space-y-3"></ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN DASHBOARD -->
+        <div id="page-admin" class="page">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold"><i class="fas fa-user-shield mr-2"></i>Admin Dashboard</h2>
+                <button onclick="confirmReset()" class="bg-red-600 text-white px-4 py-2 rounded text-sm hover:bg-red-700">
+                    <i class="fas fa-trash-alt mr-2"></i>Reset All Data
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+                <!-- League Settings -->
+                <div class="bg-white p-6 rounded shadow border-t-4 border-blue-900">
+                    <h3 class="font-bold text-lg mb-4"><i class="fas fa-trophy text-blue-900 mr-2"></i>League Settings</h3>
+                    <form id="form-league" onsubmit="event.preventDefault(); updateLeague();">
+                        <div class="mb-3">
+                            <label class="form-label">League Name</label>
+                            <input type="text" id="adm-league-name" class="form-input" value="KNSCL Premier League">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Season</label>
+                            <input type="text" id="adm-season" class="form-input" value="2024/2025">
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label">League Logo</label>
+                            <input type="file" id="adm-league-logo" class="form-input text-sm" accept="image/*">
+                        </div>
+                        <button type="submit" class="w-full bg-blue-900 text-white py-2 rounded">Update</button>
+                    </form>
+                </div>
+
+                <!-- Register Team -->
+                <div class="bg-white p-6 rounded shadow border-t-4 border-green-600">
+                    <h3 class="font-bold text-lg mb-4"><i class="fas fa-users text-green-600 mr-2"></i>Register Team</h3>
+                    <form id="form-team" onsubmit="event.preventDefault(); addTeam();">
+                        <div class="mb-2">
+                            <label class="form-label">Team Name *</label>
+                            <input type="text" id="team-name" class="form-input" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Home Ground *</label>
+                            <input type="text" id="team-ground" class="form-input" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Team Logo *</label>
+                            <input type="file" id="team-logo" class="form-input text-sm" accept="image/*" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Manager Name *</label>
+                            <input type="text" id="manager-name" class="form-input" required>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mb-4">
+                            <div>
+                                <label class="form-label">Username *</label>
+                                <input type="text" id="manager-user" class="form-input" required>
+                            </div>
+                            <div>
+                                <label class="form-label">Password *</label>
+                                <input type="password" id="manager-pass" class="form-input" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-green-600 text-white py-2 rounded">Create Team</button>
+                    </form>
+                </div>
+
+                <!-- Register Referee -->
+                <div class="bg-white p-6 rounded shadow border-t-4 border-yellow-500">
+                    <h3 class="font-bold text-lg mb-4"><i class="fas fa-whistle text-yellow-500 mr-2"></i>Register Referee</h3>
+                    <form id="form-referee" onsubmit="event.preventDefault(); addReferee();">
+                        <div class="mb-3">
+                            <label class="form-label">Full Names *</label>
+                            <input type="text" id="ref-name" class="form-input" required>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mb-4">
+                            <div>
+                                <label class="form-label">Username *</label>
+                                <input type="text" id="ref-user" class="form-input" required>
+                            </div>
+                            <div>
+                                <label class="form-label">Password *</label>
+                                <input type="password" id="ref-pass" class="form-input" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-yellow-500 text-white py-2 rounded">Create Referee</button>
+                    </form>
+                </div>
+
+                <!-- Add News -->
+                <div class="bg-white p-6 rounded shadow border-t-4 border-purple-500">
+                    <h3 class="font-bold text-lg mb-4"><i class="fas fa-newspaper text-purple-500 mr-2"></i>Add News</h3>
+                    <form id="form-news" onsubmit="event.preventDefault(); addNewsItem();">
+                        <div class="mb-2">
+                            <label class="form-label">News Title *</label>
+                            <input type="text" id="news-title" class="form-input" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Category</label>
+                            <select id="news-category" class="form-input">
+                                <option value="NEWS">News</option>
+                                <option value="MATCH">Match</option>
+                                <option value="UPDATE">Update</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Content *</label>
+                            <textarea id="news-content" class="form-input" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-purple-500 text-white py-2 rounded">Add News</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Add Fixture -->
+            <div class="bg-white p-6 rounded shadow mb-8">
+                <h3 class="font-bold text-xl mb-4"><i class="fas fa-calendar-plus mr-2"></i>Add New Fixture</h3>
+                <form id="form-fixture" onsubmit="event.preventDefault(); addFixture();">
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div>
+                            <label class="form-label">Home Team *</label>
+                            <select id="fix-home" class="form-input" required onchange="autoFillVenue()">
+                                <option value="">Select</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Away Team *</label>
+                            <select id="fix-away" class="form-input" required>
+                                <option value="">Select</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Date *</label>
+                            <input type="date" id="fix-date" class="form-input" required>
+                        </div>
+                        <div>
+                            <label class="form-label">Time *</label>
+                            <input type="time" id="fix-time" class="form-input" required>
+                        </div>
+                        <div>
+                            <label class="form-label">Venue *</label>
+                            <input type="text" id="fix-venue" class="form-input" placeholder="Auto-fills" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="mt-4 bg-blue-900 text-white px-6 py-2 rounded">Add Fixture</button>
+                </form>
+            </div>
+
+            <!-- Delete Items Section -->
+            <div class="bg-white p-6 rounded shadow mb-8">
+                <h3 class="font-bold text-xl mb-4 text-red-600"><i class="fas fa-trash-alt mr-2"></i>Delete Items</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="form-label">Delete Team</label>
+                        <select id="delete-team" class="form-input mb-2">
+                            <option value="">Select Team</option>
+                        </select>
+                        <button onclick="deleteTeam()" class="w-full bg-red-600 text-white py-2 rounded text-sm">Delete</button>
+                    </div>
+                    <div>
+                        <label class="form-label">Delete Referee</label>
+                        <select id="delete-ref" class="form-input mb-2">
+                            <option value="">Select Referee</option>
+                        </select>
+                        <button onclick="deleteReferee()" class="w-full bg-red-600 text-white py-2 rounded text-sm">Delete</button>
+                    </div>
+                    <div>
+                        <label class="form-label">Delete Fixture</label>
+                        <select id="delete-fixture" class="form-input mb-2">
+                            <option value="">Select Fixture</option>
+                        </select>
+                        <button onclick="deleteFixture()" class="w-full bg-red-600 text-white py-2 rounded text-sm">Delete</button>
+                    </div>
+                    <div>
+                        <label class="form-label">Delete News</label>
+                        <select id="delete-news" class="form-input mb-2">
+                            <option value="">Select News</option>
+                        </select>
+                        <button onclick="deleteNews()" class="w-full bg-red-600 text-white py-2 rounded text-sm">Delete</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Player Verification -->
+            <div class="bg-white p-6 rounded shadow">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-xl"><i class="fas fa-clipboard-check mr-2"></i>Player Verification Queue</h3>
+                    <span id="pending-count" class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm">0 Pending</span>
+                </div>
+                <div class="mb-6">
+                    <label class="form-label">Filter by Team:</label>
+                    <div class="team-logo-grid" id="team-filter"></div>
+                </div>
+                <div id="players-queue" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- Approved Players List with Filter & Card Generator -->
+            <div class="bg-white p-6 rounded shadow mt-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-xl"><i class="fas fa-check-circle mr-2"></i>Approved Players</h3>
+                    <button onclick="openCardGenerator()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm">
+                        <i class="fas fa-id-card mr-2"></i>Generate Playing Card
+                    </button>
+                </div>
+                
+                <!-- Filter by Team -->
+                <div class="mb-4">
+                    <label class="form-label">Filter by Team:</label>
+                    <select id="approved-players-filter" class="form-input w-64" onchange="renderApprovedPlayers()">
+                        <option value="all">All Teams</option>
+                    </select>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="min-w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Card No</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Photo</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Team</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID/Passport/Entry</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Country</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">County</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Sub-County</th>
+                            </tr>
+                        </thead>
+                        <tbody id="approved-players-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- MANAGER WELCOME SCREEN -->
+        <div id="page-manager-welcome" class="page">
+            <div class="welcome-screen">
+                <img id="welcome-team-logo" src="" class="h-32 w-32 mx-auto mb-4">
+                <h2 id="welcome-team-name" class="text-3xl font-bold text-blue-900 mb-2"></h2>
+                <p id="welcome-manager-name" class="text-gray-600 mb-6"></p>
+                <button onclick="showPage('page-manager')" class="bg-blue-900 text-white px-8 py-3 rounded-lg text-lg hover:bg-blue-800">
+                    <i class="fas fa-arrow-right mr-2"></i>Enter Dashboard
+                </button>
+            </div>
+        </div>
+
+        <!-- MANAGER DASHBOARD -->
+        <div id="page-manager" class="page">
+            <h2 class="text-3xl font-bold mb-6"><i class="fas fa-user-tie mr-2"></i>Team Manager Dashboard</h2>
+            <div class="bg-white p-6 rounded shadow mb-6">
+                <h3 class="font-bold text-lg mb-4">Register New Player</h3>
+                <form id="form-player" onsubmit="event.preventDefault(); submitPlayer();">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div><label class="form-label">Full Name *</label><input type="text" id="plr-name" class="form-input" required></div>
+                        <div><label class="form-label">Date of Birth *</label><input type="date" id="plr-dob" class="form-input" onchange="calcAge()" required></div>
+                        <div><label class="form-label">Age</label><input type="text" id="plr-age" class="form-input bg-gray-100" readonly></div>
+                        <div><label class="form-label">ID/Passport/Entry Number *</label><input type="text" id="plr-id" class="form-input" required></div>
+                        <div><label class="form-label">Phone Number</label><input type="tel" id="plr-phone" class="form-input" placeholder="Optional"></div>
+                        <div><label class="form-label">Country of Birth *</label><input type="text" id="plr-country" class="form-input" value="Kenya" required></div>
+                        <div><label class="form-label">County *</label><input type="text" id="plr-county" class="form-input" required></div>
+                        <div><label class="form-label">Sub-County *</label><input type="text" id="plr-subcounty" class="form-input" required></div>
+                        <div class="md:col-span-3">
+                            <label class="form-label">Passport Photo *</label>
+                            <input type="file" id="plr-photo" class="form-input text-sm" accept="image/*" required onchange="openCropper(this)">
+                            <input type="hidden" id="cropped-data">
+                            <div id="cropper-box" class="hidden mt-4 border rounded p-4 bg-gray-50">
+                                <img id="img-crop" class="max-w-full">
+                                <div class="flex gap-2 mt-4">
+                                    <button type="button" onclick="cropAndSaveImage()" class="flex-1 bg-blue-600 text-white py-2 rounded">
+                                        <i class="fas fa-check mr-2"></i>Crop & Save
+                                    </button>
+                                    <button type="button" onclick="closeCropper()" class="flex-1 bg-gray-500 text-white py-2 rounded">Cancel</button>
+                                </div>
+                            </div>
+                            <!-- Preview of cropped photo -->
+                            <div id="photo-preview" class="hidden mt-4">
+                                <p class="text-sm text-green-600 font-medium mb-2"><i class="fas fa-check-circle mr-1"></i>Photo saved successfully!</p>
+                                <img id="preview-img" class="w-35 h-45 object-cover border rounded">
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="mt-4 bg-blue-900 text-white px-6 py-3 rounded">Submit for Approval</button>
+                </form>
+            </div>
+            <div class="bg-white p-6 rounded shadow">
+                <h3 class="font-bold text-lg mb-4">My Players</h3>
+                <table class="min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Photo</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Card No</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mgr-players-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- REFEREE DASHBOARD -->
+        <div id="page-referee" class="page">
+            <h2 class="text-3xl font-bold mb-6"><i class="fas fa-whistle mr-2"></i>Referee Dashboard</h2>
+            <div class="bg-white p-6 rounded shadow mb-6">
+                <h3 class="font-bold text-lg mb-4">All Available Matches (Choose to Officiate)</h3>
+                <p class="text-sm text-gray-600 mb-4">Select any match you are officiating to enter results</p>
+                <div id="ref-all-matches" class="space-y-4"></div>
+            </div>
+            <div class="bg-white p-6 rounded shadow">
+                <h3 class="font-bold text-lg mb-4">Completed Matches - View Reports</h3>
+                <div id="ref-completed" class="space-y-4"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Login Modal -->
+    <div id="modal-login" class="modal">
+        <div class="bg-white p-8 rounded shadow-lg w-96">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-blue-900">Login</h2>
+                <button onclick="closeLogin()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); doLogin();">
+                <div class="mb-4">
+                    <label class="form-label">Role *</label>
+                    <select id="login-role" class="form-input" required>
+                        <option value="">Choose...</option>
+                        <option value="admin">Admin</option>
+                        <option value="manager">Team Manager</option>
+                        <option value="referee">Referee</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Username *</label>
+                    <input type="text" id="login-user" class="form-input" required>
+                </div>
+                <div class="mb-6">
+                    <label class="form-label">Password *</label>
+                    <input type="password" id="login-pass" class="form-input" required>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeLogin()" class="text-gray-500 px-4 py-2">Cancel</button>
+                    <button type="submit" class="bg-blue-900 text-white px-6 py-2 rounded">Login</button>
+                </div>
+            </form>
+            <div class="mt-4 p-3 bg-blue-50 rounded text-sm">
+                <p class="font-bold text-blue-800">Demo:</p>
+                <p class="text-blue-600">Admin: admin / admin123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reject Modal -->
+    <div id="modal-reject" class="modal">
+        <div class="bg-white p-8 rounded shadow-lg w-96">
+            <h2 class="text-xl font-bold text-red-600 mb-4">Reject Player</h2>
+            <form onsubmit="event.preventDefault(); confirmReject();">
+                <input type="hidden" id="reject-id">
+                <label class="form-label">Reason *</label>
+                <textarea id="reject-reason" class="form-input mb-4" rows="4" required></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeReject()" class="text-gray-500 px-4 py-2">Cancel</button>
+                    <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded">Reject</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Match Entry/Edit Modal -->
+    <div id="modal-match" class="modal">
+        <div class="bg-white p-8 rounded shadow-lg w-full max-w-5xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold" id="match-modal-title">Enter Result</h2>
+                <button onclick="closeMatch()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); submitMatch();">
+                <input type="hidden" id="match-id">
+                <input type="hidden" id="match-edit-mode" value="false">
+                
+                <!-- Score Section -->
+                <div class="grid grid-cols-3 gap-4 mb-6 items-center">
+                    <div class="text-center">
+                        <img id="m-home-logo" class="h-16 w-16 mx-auto mb-2">
+                        <p id="m-home-name" class="font-bold"></p>
+                    </div>
+                    <div class="text-center">
+                        <label class="form-label">Score</label>
+                        <div class="flex items-center justify-center gap-2">
+                            <input type="number" id="m-home-score" class="form-input w-16 text-center text-xl" min="0" required>
+                            <span class="text-2xl font-bold">-</span>
+                            <input type="number" id="m-away-score" class="form-input w-16 text-center text-xl" min="0" required>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <img id="m-away-logo" class="h-16 w-16 mx-auto mb-2">
+                        <p id="m-away-name" class="font-bold"></p>
+                    </div>
+                </div>
+
+                <!-- Events Section - Two Columns -->
+                <div class="mb-4">
+                    <label class="form-label mb-2">Match Events</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <!-- Home Team Events -->
+                        <div class="event-column">
+                            <h4 class="font-bold text-blue-900 mb-3 flex items-center gap-2">
+                                <img id="event-home-logo" class="h-6 w-6">
+                                <span id="event-home-name"></span>
+                            </h4>
+                            <div id="home-events" class="space-y-2"></div>
+                            <button type="button" onclick="addEventRow('home')" class="mt-2 text-blue-600 text-sm w-full border border-blue-600 py-1 rounded hover:bg-blue-50">
+                                <i class="fas fa-plus mr-1"></i>Add Home Event
+                            </button>
+                        </div>
+                        <!-- Away Team Events -->
+                        <div class="event-column">
+                            <h4 class="font-bold text-red-900 mb-3 flex items-center gap-2">
+                                <img id="event-away-logo" class="h-6 w-6">
+                                <span id="event-away-name"></span>
+                            </h4>
+                            <div id="away-events" class="space-y-2"></div>
+                            <button type="button" onclick="addEventRow('away')" class="mt-2 text-red-600 text-sm w-full border border-red-600 py-1 rounded hover:bg-red-50">
+                                <i class="fas fa-plus mr-1"></i>Add Away Event
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 mt-6">
+                    <button type="button" onclick="closeMatch()" class="text-gray-500 px-4 py-2">Cancel</button>
+                    <button type="submit" class="bg-green-600 text-white px-6 py-2 rounded">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Match Report Modal -->
+    <div id="modal-report" class="modal">
+        <div class="bg-white p-8 rounded shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">Match Report</h2>
+                <button onclick="closeReport()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div id="report-content"></div>
+            <div class="mt-6 flex justify-end gap-2">
+                <button onclick="closeReport()" class="text-gray-500 px-4 py-2">Close</button>
+                <button onclick="editMatchFromReport()" class="bg-blue-600 text-white px-6 py-2 rounded">Edit Report</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Player Details Modal -->
+    <div id="modal-player" class="modal">
+        <div class="bg-white p-8 rounded shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold">Player Details</h2>
+                <button onclick="closePlayerModal()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div id="player-content"></div>
+        </div>
+    </div>
+
+    <!-- Playing Card Generator Modal -->
+    <div id="modal-card-generator" class="modal">
+        <div class="bg-white p-8 rounded shadow-lg w-full max-w-6xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold"><i class="fas fa-id-card mr-2"></i>Generate Playing Card</h2>
+                <button onclick="closeCardGenerator()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Player Selection -->
+                <div>
+                    <label class="form-label mb-2">Select Player *</label>
+                    <select id="card-player-select" class="form-input mb-4" onchange="previewCard()">
+                        <option value="">Choose a player...</option>
+                    </select>
+                    
+                    <div id="card-preview-container" class="hidden">
+                        <label class="form-label mb-2">Card Preview:</label>
+                        <!-- PROFESSIONAL CARD FORMAT -->
+                        <div id="playing-card" class="playing-card-preview">
+                            <!-- Decorative Corners -->
+                            <div class="card-corner card-corner-tl"></div>
+                            <div class="card-corner card-corner-tr"></div>
+                            <div class="card-corner card-corner-bl"></div>
+                            <div class="card-corner card-corner-br"></div>
+                            
+                            <!-- Header -->
+                            <div class="card-header">
+                                <div class="card-header-title" id="card-federation-name">FOOTBALL KENYA FEDERATION</div>
+                                <img id="card-league-logo" src="" class="card-header-logo">
+                            </div>
+                            
+                            <!-- Sub-branch -->
+                            <div class="card-subbranch" id="card-subbranch">KILIFI NORTH - SUB BRANCH</div>
+                            
+                            <!-- Body -->
+                            <div class="card-body">
+                                <!-- Watermark -->
+                                <img id="card-watermark" src="" class="card-watermark">
+                                
+                                <!-- Photo -->
+                                <div class="card-photo-section">
+                                    <img id="card-player-photo" src="" class="card-photo">
+                                </div>
+                                
+                                <!-- Info -->
+                                <div class="card-info">
+                                    <div class="card-info-row">
+                                        <div class="card-info-label">Club</div>
+                                        <div class="card-info-value-large" id="card-player-team"></div>
+                                    </div>
+                                    
+                                    <div class="card-info-row">
+                                        <div class="card-info-label">County</div>
+                                        <div class="card-info-value" id="card-county-label"></div>
+                                    </div>
+                                    
+                                    <div class="card-info-row">
+                                        <div class="card-info-label">Player Name</div>
+                                        <div class="card-info-value-large" id="card-player-name"></div>
+                                    </div>
+                                    
+                                    <div class="card-info-row">
+                                        <div class="card-info-label">Date of Birth</div>
+                                        <div class="card-info-value" id="card-player-dob"></div>
+                                    </div>
+                                    
+                                    <div class="card-info-row">
+                                        <div class="card-info-label">ID/Passport/Entry Number</div>
+                                        <div class="card-info-value" id="card-player-id"></div>
+                                    </div>
+                                    
+                                    <div class="card-info-row">
+                                        <div class="card-info-label">Card Number</div>
+                                        <div class="card-info-value" id="card-player-number"></div>
+                                    </div>
+                                    
+                                    <div class="card-season" id="card-season"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Bottom -->
+                            <div class="card-bottom">
+                                <div class="card-validity">VALID: <span id="card-validity-date"></span></div>
+                                <div class="card-number" id="card-id-number"></div>
+                            </div>
+                            
+                            <!-- Footer -->
+                            <div class="card-footer">
+                                <div class="card-footer-stripes">
+                                    <div class="card-footer-stripe"></div>
+                                    <div class="card-footer-stripe"></div>
+                                    <div class="card-footer-stripe"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Security Badge -->
+                            <div class="security-badge">
+                                <i class="fas fa-shield-alt mr-1"></i>OFFICIAL CARD
+                            </div>
+                        </div>
+                        
+                        <button onclick="downloadCard()" class="mt-4 w-full bg-green-600 text-white py-3 rounded-lg text-lg hover:bg-green-700">
+                            <i class="fas fa-download mr-2"></i>Download Card (JPEG)
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Instructions -->
+                <div>
+                    <h3 class="font-bold text-lg mb-3">Instructions:</h3>
+                    <ol class="list-decimal list-inside space-y-2 text-sm text-gray-600">
+                        <li>Select an approved player from the dropdown</li>
+                        <li>Review the card preview on the left</li>
+                        <li>Click "Download Card" to save as JPEG</li>
+                        <li>Print the card for the player to use</li>
+                    </ol>
+                    
+                    <div class="mt-6 p-4 bg-blue-50 rounded">
+                        <h4 class="font-bold text-blue-900 mb-2">Card Includes:</h4>
+                        <ul class="list-disc list-inside text-sm text-blue-800 space-y-1">
+                            <li>Professional gradient design</li>
+                            <li>League Logo (full display, no background)</li>
+                            <li>Sub-branch Name (larger text)</li>
+                            <li>Player Photo (with red border)</li>
+                            <li>Club/Team Name</li>
+                            <li>County</li>
+                            <li>Player Name</li>
+                            <li>Date of Birth</li>
+                            <li>ID/Passport/Entry Number</li>
+                            <li>Unique Card Number</li>
+                            <li>Season (green text)</li>
+                            <li>Security Badge</li>
+                            <li>Professional Footer Design</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Confirmation Modal -->
+    <div id="modal-reset" class="modal">
+        <div class="bg-white p-8 rounded shadow-lg w-96">
+            <h2 class="text-xl font-bold text-red-600 mb-4"><i class="fas fa-exclamation-triangle mr-2"></i>Reset All Data</h2>
+            <p class="text-gray-600 mb-4">This will delete ALL teams, players, fixtures, referees, and news. This cannot be undone!</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeReset()" class="text-gray-500 px-4 py-2">Cancel</button>
+                <button onclick="resetAll()" class="bg-red-600 text-white px-6 py-2 rounded">Yes, Reset Everything</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DATA ====================
+        let DB = {
+            league: { name: 'KNSCL Premier League', season: '2024/2025', logo: '' },
+            teams: [],
+            referees: [],
+            players: [],
+            fixtures: [],
+            news: [],
+            user: null,
+            selectedDate: null
+        };
+
+        function initDB() {
+            const saved = localStorage.getItem('knscl_data');
+            if(saved) {
+                DB = JSON.parse(saved);
+            } else {
+                DB.teams = [];
+                DB.referees = [];
+                DB.fixtures = [];
+                DB.news = [];
+                saveDB();
+            }
+            updateSuspensions();
+            renderAll();
+        }
+
+        function saveDB() {
+            localStorage.setItem('knscl_data', JSON.stringify(DB));
+        }
+
+        // ==================== SUSPENSION CALCULATION ====================
+        function updateSuspensions() {
+            DB.players.forEach(player => {
+                let totalYellows = 0;
+                let yellowsInCurrentMatch = {};
+                let matchesSuspended = 0;
+                let suspensionReason = [];
+
+                player.matchHistory.forEach(event => {
+                    if(event.event === 'yellow') {
+                        totalYellows++;
+                        if(!yellowsInCurrentMatch[event.matchId]) {
+                            yellowsInCurrentMatch[event.matchId] = 0;
+                        }
+                        yellowsInCurrentMatch[event.matchId]++;
+                    }
+                });
+
+                Object.values(yellowsInCurrentMatch).forEach(count => {
+                    if(count >= 2) {
+                        matchesSuspended += 1;
+                        suspensionReason.push('2 yellows in match');
+                    }
+                });
+
+                if(totalYellows >= 5) {
+                    const fiveYellowSuspensions = Math.floor(totalYellows / 5);
+                    matchesSuspended += fiveYellowSuspensions;
+                    suspensionReason.push(`${totalYellows} total yellows`);
+                }
+
+                const redCards = player.matchHistory.filter(e => e.event === 'red').length;
+                if(redCards > 0) {
+                    matchesSuspended += (redCards * 3);
+                    suspensionReason.push(`${redCards} red card(s)`);
+                }
+
+                player.suspensionMatches = matchesSuspended;
+                player.suspensionReason = suspensionReason.join(', ');
+                player.isSuspended = matchesSuspended > 0;
+            });
+            saveDB();
+        }
+
+        // ==================== NAVIGATION ====================
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function goHome() {
+            showPage('page-home');
+        }
+
+        function showTeamsOverview() {
+            document.getElementById('team-detail-view').classList.add('hidden');
+            document.getElementById('teams-grid').classList.remove('hidden');
+        }
+
+        // ==================== LOGIN ====================
+        function openLogin() {
+            document.getElementById('modal-login').classList.add('show');
+        }
+
+        function closeLogin() {
+            document.getElementById('modal-login').classList.remove('show');
+        }
+
+        function doLogin() {
+            const role = document.getElementById('login-role').value;
+            const user = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
+
+            if(role === 'admin' && user === 'admin' && pass === 'admin123') {
+                DB.user = { role: 'admin', name: 'Administrator' };
+                closeLogin();
+                saveDB();
+                renderAll();
+                showPage('page-admin');
+                notify('Welcome Admin!', 'success');
+            } else if(role === 'manager') {
+                const team = DB.teams.find(t => t.username === user && t.password === pass);
+                if(team) {
+                    DB.user = { role: 'manager', name: team.manager, teamId: team.id, teamName: team.name };
+                    closeLogin();
+                    saveDB();
+                    renderAll();
+                    showManagerWelcome(team);
+                } else {
+                    notify('Invalid credentials', 'error');
+                }
+            } else if(role === 'referee') {
+                const ref = DB.referees.find(r => r.username === user && r.password === pass);
+                if(ref) {
+                    DB.user = { role: 'referee', name: ref.name, id: ref.id };
+                    closeLogin();
+                    saveDB();
+                    renderAll();
+                    showPage('page-referee');
+                    notify(`Welcome ${ref.name}!`, 'success');
+                } else {
+                    notify('Invalid credentials', 'error');
+                }
+            } else {
+                notify('Invalid credentials', 'error');
+            }
+        }
+
+        function showManagerWelcome(team) {
+            document.getElementById('welcome-team-logo').src = team.logo;
+            document.getElementById('welcome-team-name').textContent = team.name;
+            document.getElementById('welcome-manager-name').textContent = `Manager: ${team.manager}`;
+            showPage('page-manager-welcome');
+        }
+
+        function doLogout() {
+            DB.user = null;
+            saveDB();
+            renderAll();
+            goHome();
+            notify('Logged out', 'success');
+        }
+
+        // ==================== ADMIN FUNCTIONS ====================
+        function updateLeague() {
+            const name = document.getElementById('adm-league-name').value;
+            const season = document.getElementById('adm-season').value;
+            const logoInput = document.getElementById('adm-league-logo');
+
+            if(name) DB.league.name = name;
+            if(season) DB.league.season = season;
+            
+            if(logoInput.files && logoInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    DB.league.logo = e.target.result;
+                    saveDB();
+                    renderAll();
+                    notify('League updated!', 'success');
+                };
+                reader.readAsDataURL(logoInput.files[0]);
+            } else {
+                saveDB();
+                renderAll();
+                notify('League updated!', 'success');
+            }
+        }
+
+        function addTeam() {
+            const name = document.getElementById('team-name').value.trim();
+            const ground = document.getElementById('team-ground').value.trim();
+            const manager = document.getElementById('manager-name').value.trim();
+            const username = document.getElementById('manager-user').value.trim();
+            const password = document.getElementById('manager-pass').value;
+            const logoInput = document.getElementById('team-logo');
+
+            if(!name || !ground || !manager || !username || !password) {
+                notify('Please fill all fields', 'error');
+                return;
+            }
+
+            if(logoInput.files && logoInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const newTeam = { 
+                        id: Date.now(), 
+                        name: name, 
+                        ground: ground, 
+                        logo: e.target.result, 
+                        manager: manager, 
+                        username: username, 
+                        password: password 
+                    };
+                    DB.teams.push(newTeam);
+                    saveDB();
+                    renderAll();
+                    notify(`Team "${name}" created! Login: ${username} / ${password}`, 'success');
+                    document.getElementById('form-team').reset();
+                };
+                reader.readAsDataURL(logoInput.files[0]);
+            } else {
+                notify('Please select a team logo', 'error');
+            }
+        }
+
+        function addReferee() {
+            const name = document.getElementById('ref-name').value.trim();
+            const username = document.getElementById('ref-user').value.trim();
+            const password = document.getElementById('ref-pass').value;
+
+            if(!name || !username || !password) {
+                notify('Please fill all fields', 'error');
+                return;
+            }
+
+            const newRef = { id: Date.now(), name: name, username: username, password: password };
+            DB.referees.push(newRef);
+            saveDB();
+            renderAll();
+            notify(`Referee "${name}" created! Login: ${username} / ${password}`, 'success');
+            document.getElementById('form-referee').reset();
+        }
+
+        function addNewsItem() {
+            const title = document.getElementById('news-title').value.trim();
+            const category = document.getElementById('news-category').value;
+            const content = document.getElementById('news-content').value.trim();
+
+            if(!title || !content) {
+                notify('Please fill all fields', 'error');
+                return;
+            }
+
+            const newNews = { id: Date.now(), title: title, category: category, content: content, date: new Date().toISOString() };
+            DB.news.unshift(newNews);
+            saveDB();
+            renderAll();
+            notify('News added!', 'success');
+            document.getElementById('form-news').reset();
+        }
+
+        function autoFillVenue() {
+            const homeTeamId = parseInt(document.getElementById('fix-home').value);
+            const venueInput = document.getElementById('fix-venue');
+            
+            if(homeTeamId) {
+                const team = DB.teams.find(t => t.id === homeTeamId);
+                if(team) {
+                    venueInput.value = team.ground;
+                }
+            } else {
+                venueInput.value = '';
+            }
+        }
+
+        function addFixture() {
+            const home = parseInt(document.getElementById('fix-home').value);
+            const away = parseInt(document.getElementById('fix-away').value);
+            const date = document.getElementById('fix-date').value;
+            const time = document.getElementById('fix-time').value;
+            const venue = document.getElementById('fix-venue').value.trim();
+
+            if(!home || !away || !date || !time || !venue) {
+                notify('Please fill all fields', 'error');
+                return;
+            }
+
+            if(home === away) { 
+                notify('Home and away teams must be different!', 'error'); 
+                return; 
+            }
+
+            const newFixture = { 
+                id: Date.now(), 
+                home: home, 
+                away: away, 
+                date: date, 
+                time: time,
+                venue: venue,
+                status: 'Scheduled', 
+                homeScore: null, 
+                awayScore: null,
+                events: []
+            };
+            DB.fixtures.push(newFixture);
+            saveDB();
+            renderAll();
+            notify('Fixture added!', 'success');
+            document.getElementById('form-fixture').reset();
+        }
+
+        // DELETE FUNCTIONS
+        function deleteTeam() {
+            const id = parseInt(document.getElementById('delete-team').value);
+            if(!id) { notify('Select a team', 'error'); return; }
+            if(confirm('Delete this team and all its players?')) {
+                DB.teams = DB.teams.filter(t => t.id !== id);
+                DB.players = DB.players.filter(p => p.teamId !== id);
+                saveDB();
+                renderAll();
+                notify('Team deleted', 'success');
+            }
+        }
+
+        function deleteReferee() {
+            const id = parseInt(document.getElementById('delete-ref').value);
+            if(!id) { notify('Select a referee', 'error'); return; }
+            if(confirm('Delete this referee?')) {
+                DB.referees = DB.referees.filter(r => r.id !== id);
+                saveDB();
+                renderAll();
+                notify('Referee deleted', 'success');
+            }
+        }
+
+        function deleteFixture() {
+            const id = parseInt(document.getElementById('delete-fixture').value);
+            if(!id) { notify('Select a fixture', 'error'); return; }
+            if(confirm('Delete this fixture?')) {
+                DB.fixtures = DB.fixtures.filter(f => f.id !== id);
+                saveDB();
+                renderAll();
+                notify('Fixture deleted', 'success');
+            }
+        }
+
+        function deleteNews() {
+            const id = parseInt(document.getElementById('delete-news').value);
+            if(!id) { notify('Select news', 'error'); return; }
+            if(confirm('Delete this news?')) {
+                DB.news = DB.news.filter(n => n.id !== id);
+                saveDB();
+                renderAll();
+                notify('News deleted', 'success');
+            }
+        }
+
+        function confirmReset() {
+            document.getElementById('modal-reset').classList.add('show');
+        }
+
+        function closeReset() {
+            document.getElementById('modal-reset').classList.remove('show');
+        }
+
+        function resetAll() {
+            if(confirm('ARE YOU SURE? This will delete EVERYTHING!')) {
+                DB = {
+                    league: { name: 'KNSCL Premier League', season: '2024/2025', logo: '' },
+                    teams: [],
+                    referees: [],
+                    players: [],
+                    fixtures: [],
+                    news: [],
+                    user: null,
+                    selectedDate: null
+                };
+                saveDB();
+                renderAll();
+                closeReset();
+                notify('All data reset!', 'success');
+            }
+        }
+
+        function filterPlayers(teamId, el) {
+            document.querySelectorAll('.team-logo-item').forEach(i => i.classList.remove('active'));
+            if(el) el.classList.add('active');
+
+            const pending = DB.players.filter(p => !p.approved);
+            const filtered = teamId === 0 ? pending : pending.filter(p => p.teamId === teamId);
+
+            const container = document.getElementById('players-queue');
+            document.getElementById('pending-count').textContent = `${filtered.length} Pending`;
+
+            if(filtered.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center py-10 text-gray-500"><i class="fas fa-check-circle text-4xl mb-3 text-green-500"></i><p>No pending players</p></div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => {
+                const team = DB.teams.find(t => t.id === p.teamId);
+                return `
+                    <div class="player-card">
+                        <div class="flex gap-4">
+                            <img src="${p.photo}" class="player-photo">
+                            <div class="flex-1">
+                                <h4 class="font-bold">${p.name}</h4>
+                                <p class="text-sm text-gray-600">${team ? team.name : 'Unknown'}</p>
+                                <p class="text-sm text-gray-600">ID: ${p.idNumber}</p>
+                                <p class="text-sm text-gray-600">Age: ${p.age}</p>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex gap-2">
+                            <button onclick="approvePlayer(${p.id})" class="flex-1 bg-green-600 text-white py-2 rounded text-sm">Approve</button>
+                            <button onclick="openReject(${p.id})" class="flex-1 bg-red-600 text-white py-2 rounded text-sm">Reject</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function approvePlayer(id) {
+            const p = DB.players.find(x => x.id === id);
+            if(p) {
+                const count = DB.players.filter(x => x.approved).length;
+                p.cardNumber = `KNSCL/${String(count + 1).padStart(3, '0')}`;
+                p.approved = true;
+                p.rejectionReason = '';
+                saveDB();
+                renderAll();
+                notify(`Approved! Card: ${p.cardNumber}`, 'success');
+            }
+        }
+
+        function openReject(id) {
+            document.getElementById('reject-id').value = id;
+            document.getElementById('reject-reason').value = '';
+            document.getElementById('modal-reject').classList.add('show');
+        }
+
+        function closeReject() {
+            document.getElementById('modal-reject').classList.remove('show');
+        }
+
+        function confirmReject() {
+            const id = parseInt(document.getElementById('reject-id').value);
+            const reason = document.getElementById('reject-reason').value.trim();
+            
+            if(!reason) {
+                notify('Please enter a rejection reason', 'error');
+                return;
+            }
+            
+            const p = DB.players.find(x => x.id === id);
+            if(p) {
+                p.approved = false;
+                p.rejectionReason = reason;
+                saveDB();
+                renderAll();
+                closeReject();
+                notify('Player rejected', 'error');
+            }
+        }
+
+        // ==================== MANAGER FUNCTIONS ====================
+        function calcAge() {
+            const dob = new Date(document.getElementById('plr-dob').value);
+            const age = new Date().getFullYear() - dob.getFullYear();
+            document.getElementById('plr-age').value = age;
+        }
+
+        let cropper = null;
+        function openCropper(input) {
+            if(input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('img-crop').src = e.target.result;
+                    document.getElementById('cropper-box').classList.remove('hidden');
+                    document.getElementById('photo-preview').classList.add('hidden');
+                    if(cropper) cropper.destroy();
+                    cropper = new Cropper(document.getElementById('img-crop'), { aspectRatio: 35/45, viewMode: 1 });
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function closeCropper() {
+            document.getElementById('cropper-box').classList.add('hidden');
+            document.getElementById('plr-photo').value = '';
+        }
+
+        function cropAndSaveImage() {
+            if(cropper) {
+                const canvas = cropper.getCroppedCanvas({ width: 350, height: 450 });
+                const croppedData = canvas.toDataURL('image/jpeg', 0.9);
+                document.getElementById('cropped-data').value = croppedData;
+                
+                // Show preview immediately
+                document.getElementById('preview-img').src = croppedData;
+                document.getElementById('photo-preview').classList.remove('hidden');
+                document.getElementById('cropper-box').classList.add('hidden');
+                
+                notify('Photo cropped and saved! Ready to submit.', 'success');
+            }
+        }
+
+        function submitPlayer() {
+            const photo = document.getElementById('cropped-data').value;
+            if(!photo) { 
+                notify('Please crop and save the photo first!', 'error'); 
+                return; 
+            }
+
+            const newPlayer = {
+                id: Date.now(),
+                teamId: DB.user.teamId,
+                name: document.getElementById('plr-name').value.trim(),
+                dob: document.getElementById('plr-dob').value,
+                age: document.getElementById('plr-age').value,
+                idNumber: document.getElementById('plr-id').value.trim(),
+                phone: document.getElementById('plr-phone').value.trim(),
+                country: document.getElementById('plr-country').value.trim(),
+                county: document.getElementById('plr-county').value.trim(),
+                subCounty: document.getElementById('plr-subcounty').value.trim(),
+                photo: photo,
+                approved: false,
+                cardNumber: null,
+                rejectionReason: '',
+                goals: 0,
+                yellowCards: 0,
+                redCards: 0,
+                matchHistory: [],
+                suspensionMatches: 0,
+                isSuspended: false
+            };
+            DB.players.push(newPlayer);
+            saveDB();
+            renderAll();
+            notify('Player submitted!', 'success');
+            document.getElementById('form-player').reset();
+            document.getElementById('cropped-data').value = '';
+            document.getElementById('photo-preview').classList.add('hidden');
+        }
+
+        // ==================== REFEREE FUNCTIONS ====================
+        function getPlayerDropdown(teamId, selectedPlayerId = '') {
+            const players = DB.players.filter(p => p.teamId === teamId && p.approved);
+            let options = '<option value="">Select Player</option>';
+            players.forEach(p => {
+                options += `<option value="${p.id}" ${p.id === selectedPlayerId ? 'selected' : ''}>${p.name} (${p.cardNumber})</option>`;
+            });
+            return options;
+        }
+
+        function openMatch(id, editMode = false) {
+            const m = DB.fixtures.find(x => x.id === id);
+            if(m) {
+                const home = DB.teams.find(t => t.id === m.home);
+                const away = DB.teams.find(t => t.id === m.away);
+                
+                document.getElementById('match-id').value = id;
+                document.getElementById('match-edit-mode').value = editMode ? 'true' : 'false';
+                document.getElementById('match-modal-title').textContent = editMode ? 'Edit Match Result' : 'Enter Result';
+                document.getElementById('m-home-name').textContent = home.name;
+                document.getElementById('m-away-name').textContent = away.name;
+                document.getElementById('m-home-logo').src = home.logo;
+                document.getElementById('m-away-logo').src = away.logo;
+                document.getElementById('m-home-score').value = m.homeScore || '';
+                document.getElementById('m-away-score').value = m.awayScore || '';
+                
+                document.getElementById('event-home-name').textContent = home.name;
+                document.getElementById('event-away-name').textContent = away.name;
+                document.getElementById('event-home-logo').src = home.logo;
+                document.getElementById('event-away-logo').src = away.logo;
+                
+                document.getElementById('home-events').innerHTML = '';
+                document.getElementById('away-events').innerHTML = '';
+                
+                if(editMode && m.events && m.events.length > 0) {
+                    m.events.forEach(event => {
+                        const p = DB.players.find(x => x.id === event.playerId);
+                        if(p) {
+                            addEventRow(p.teamId === m.home ? 'home' : 'away', event.type, event.playerId, event.minute);
+                        }
+                    });
+                } else {
+                    addEventRow('home');
+                    addEventRow('away');
+                }
+                
+                document.getElementById('modal-match').classList.add('show');
+            }
+        }
+
+        function closeMatch() {
+            document.getElementById('modal-match').classList.remove('show');
+        }
+
+        function addEventRow(teamSide = 'home', type = 'goal', playerId = '', minute = '') {
+            const matchId = parseInt(document.getElementById('match-id').value);
+            const match = DB.fixtures.find(f => f.id === matchId);
+            if(!match) return;
+            
+            const container = document.getElementById(teamSide + '-events');
+            const rowId = 'event-' + Date.now() + '-' + Math.random();
+            const teamId = teamSide === 'home' ? match.home : match.away;
+            
+            const html = `
+                <div class="event-row" id="${rowId}">
+                    <select class="form-input text-sm ev-type" style="width: 100px;">
+                        <option value="goal" ${type === 'goal' ? 'selected' : ''}>⚽ Goal</option>
+                        <option value="yellow" ${type === 'yellow' ? 'selected' : ''}>🟨 Yellow</option>
+                        <option value="red" ${type === 'red' ? 'selected' : ''}>🟥 Red</option>
+                    </select>
+                    <select class="form-input text-sm ev-player" style="flex: 1;">
+                        ${getPlayerDropdown(teamId, playerId)}
+                    </select>
+                    <input type="number" class="form-input text-sm w-16 ev-min" placeholder="Min" value="${minute}" min="0" max="99">
+                    <button type="button" onclick="document.getElementById('${rowId}').remove()" class="text-red-500"><i class="fas fa-times"></i></button>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function submitMatch() {
+            const id = parseInt(document.getElementById('match-id').value);
+            const homeScore = parseInt(document.getElementById('m-home-score').value);
+            const awayScore = parseInt(document.getElementById('m-away-score').value);
+            const editMode = document.getElementById('match-edit-mode').value === 'true';
+            const m = DB.fixtures.find(x => x.id === id);
+            
+            if(m) {
+                if(editMode && m.events) {
+                    m.events.forEach(oldEvent => {
+                        const p = DB.players.find(x => x.id === oldEvent.playerId);
+                        if(p) {
+                            if(oldEvent.type === 'goal') p.goals = Math.max(0, p.goals - 1);
+                            if(oldEvent.type === 'yellow') p.yellowCards = Math.max(0, p.yellowCards - 1);
+                            if(oldEvent.type === 'red') p.redCards = Math.max(0, p.redCards - 1);
+                            p.matchHistory = p.matchHistory.filter(h => h.matchId !== id);
+                        }
+                    });
+                }
+                
+                m.homeScore = homeScore;
+                m.awayScore = awayScore;
+                m.status = 'Finished';
+                m.events = [];
+                
+                document.querySelectorAll('#home-events .event-row').forEach(el => {
+                    const type = el.querySelector('.ev-type').value;
+                    const playerId = parseInt(el.querySelector('.ev-player').value);
+                    const minute = el.querySelector('.ev-min').value;
+                    
+                    if(playerId) {
+                        m.events.push({ type, playerId, minute, teamSide: 'home' });
+                        updatePlayerEvent(playerId, type, id, minute);
+                    }
+                });
+                
+                document.querySelectorAll('#away-events .event-row').forEach(el => {
+                    const type = el.querySelector('.ev-type').value;
+                    const playerId = parseInt(el.querySelector('.ev-player').value);
+                    const minute = el.querySelector('.ev-min').value;
+                    
+                    if(playerId) {
+                        m.events.push({ type, playerId, minute, teamSide: 'away' });
+                        updatePlayerEvent(playerId, type, id, minute);
+                    }
+                });
+                
+                updateSuspensions();
+                saveDB();
+                renderAll();
+                closeMatch();
+                notify(editMode ? 'Match report updated!' : 'Result submitted!', 'success');
+            }
+        }
+
+        function updatePlayerEvent(playerId, type, matchId, minute) {
+            const p = DB.players.find(x => x.id === playerId);
+            if(p) {
+                if(type === 'goal') p.goals++;
+                if(type === 'yellow') p.yellowCards++;
+                if(type === 'red') p.redCards++;
+                p.matchHistory.push({ matchId: matchId, date: DB.fixtures.find(f => f.id === matchId)?.date, event: type, minute: minute });
+            }
+        }
+
+        function viewMatchReport(id) {
+            const m = DB.fixtures.find(x => x.id === id);
+            if(!m) return;
+            
+            const home = DB.teams.find(t => t.id === m.home);
+            const away = DB.teams.find(t => t.id === m.away);
+            
+            let homeEventsHtml = '';
+            let awayEventsHtml = '';
+            
+            if(m.events && m.events.length > 0) {
+                m.events.forEach(e => {
+                    const p = DB.players.find(x => x.id === e.playerId);
+                    let icon = '';
+                    let color = '';
+                    if(e.type === 'goal') { icon = '⚽'; color = 'text-green-600'; }
+                    if(e.type === 'yellow') { icon = '🟨'; color = 'text-yellow-600'; }
+                    if(e.type === 'red') { icon = '🟥'; color = 'text-red-600'; }
+                    
+                    const html = `
+                        <div class="flex items-center gap-3 py-2 border-b">
+                            <span class="font-bold w-8">${e.minute}'</span>
+                            <span class="${color} text-xl">${icon}</span>
+                            <span class="font-medium">${p?.name || 'Unknown'}</span>
+                        </div>
+                    `;
+                    
+                    if(e.teamSide === 'home') {
+                        homeEventsHtml += html;
+                    } else {
+                        awayEventsHtml += html;
+                    }
+                });
+            }
+            
+            document.getElementById('report-content').innerHTML = `
+                <div class="grid grid-cols-3 gap-4 mb-6 items-center">
+                    <div class="text-center">
+                        <img src="${home.logo}" class="h-20 w-20 mx-auto mb-2">
+                        <p class="font-bold text-lg">${home.name}</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-4xl font-bold">${m.homeScore} - ${m.awayScore}</p>
+                        <p class="text-sm text-gray-500">${m.date} | ${m.time}</p>
+                        <p class="text-sm text-gray-500">${m.venue}</p>
+                    </div>
+                    <div class="text-center">
+                        <img src="${away.logo}" class="h-20 w-20 mx-auto mb-2">
+                        <p class="font-bold text-lg">${away.name}</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="border rounded p-4 bg-blue-50">
+                        <h4 class="font-bold text-blue-900 mb-3">${home.name} Events</h4>
+                        ${homeEventsHtml || '<p class="text-gray-500">No events</p>'}
+                    </div>
+                    <div class="border rounded p-4 bg-red-50">
+                        <h4 class="font-bold text-red-900 mb-3">${away.name} Events</h4>
+                        ${awayEventsHtml || '<p class="text-gray-500">No events</p>'}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('modal-report').classList.add('show');
+        }
+
+        function editMatchFromReport() {
+            const matchId = parseInt(document.getElementById('match-id').value);
+            closeReport();
+            setTimeout(() => openMatch(matchId, true), 300);
+        }
+
+        function closeReport() {
+            document.getElementById('modal-report').classList.remove('show');
+        }
+
+        // ==================== PLAYING CARD GENERATOR ====================
+        function openCardGenerator() {
+            const approvedPlayers = DB.players.filter(p => p.approved);
+            const select = document.getElementById('card-player-select');
+            select.innerHTML = '<option value="">Choose a player...</option>';
+            
+            approvedPlayers.forEach(p => {
+                const team = DB.teams.find(t => t.id === p.teamId);
+                select.innerHTML += `<option value="${p.id}">${p.name} - ${team ? team.name : 'Unknown'} (${p.cardNumber})</option>`;
+            });
+            
+            document.getElementById('card-preview-container').classList.add('hidden');
+            document.getElementById('modal-card-generator').classList.add('show');
+        }
+
+        function closeCardGenerator() {
+            document.getElementById('modal-card-generator').classList.remove('show');
+        }
+
+        function previewCard() {
+            const playerId = parseInt(document.getElementById('card-player-select').value);
+            if(!playerId) {
+                document.getElementById('card-preview-container').classList.add('hidden');
+                return;
+            }
+            
+            const player = DB.players.find(p => p.id === playerId);
+            const team = DB.teams.find(t => t.id === player.teamId);
+            const county = player.county || 'Kilifi County';
+            
+            // Set card values
+            document.getElementById('card-federation-name').textContent = DB.league.name.toUpperCase() || 'FOOTBALL KENYA FEDERATION';
+            document.getElementById('card-league-logo').src = DB.league.logo || '';
+            document.getElementById('card-subbranch').textContent = 'KILIFI NORTH - SUB BRANCH';
+            document.getElementById('card-watermark').src = DB.league.logo || '';
+            document.getElementById('card-player-photo').src = player.photo;
+            document.getElementById('card-player-team').textContent = team ? team.name : 'Unknown';
+            document.getElementById('card-county-label').textContent = county;
+            document.getElementById('card-player-name').textContent = player.name;
+            document.getElementById('card-player-dob').textContent = player.dob || '04-Jun-2007';
+            document.getElementById('card-player-id').textContent = player.idNumber || '12345678';
+            document.getElementById('card-player-number').textContent = player.cardNumber || 'KN.173';
+            document.getElementById('card-season').textContent = `Season: ${DB.league.season || '2024/2025'}`;
+            document.getElementById('card-id-number').textContent = `ID: ${player.idNumber || '12345678'}`;
+            
+            // Calculate validity date (1 year from now)
+            const validityDate = new Date();
+            validityDate.setFullYear(validityDate.getFullYear() + 1);
+            const validityStr = validityDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            document.getElementById('card-validity-date').textContent = validityStr;
+            
+            document.getElementById('card-preview-container').classList.remove('hidden');
+        }
+
+        function downloadCard() {
+            const playerId = parseInt(document.getElementById('card-player-select').value);
+            if(!playerId) {
+                notify('Please select a player first', 'error');
+                return;
+            }
+            
+            const player = DB.players.find(p => p.id === playerId);
+            const cardElement = document.getElementById('playing-card');
+            
+            html2canvas(cardElement, { scale: 2, backgroundColor: '#f8f9fa', useCORS: true, logging: false }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `KNSCL_Card_${player.cardNumber}_${player.name.replace(/\s+/g, '_')}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                link.click();
+                notify('Card downloaded successfully!', 'success');
+            }).catch(err => {
+                console.error('Error generating card:', err);
+                notify('Error generating card. Please try again.', 'error');
+            });
+        }
+
+        // ==================== TEAM & PLAYER DETAILS ====================
+        function showTeamDetails(id) {
+            const team = DB.teams.find(t => t.id === id);
+            if(!team) return;
+            
+            document.getElementById('teams-grid').classList.add('hidden');
+            document.getElementById('team-detail-view').classList.remove('hidden');
+            document.getElementById('detail-logo').src = team.logo;
+            document.getElementById('detail-name').textContent = team.name;
+            document.getElementById('detail-ground').textContent = `Ground: ${team.ground}`;
+            document.getElementById('detail-manager').textContent = `Manager: ${team.manager}`;
+
+            const players = DB.players.filter(p => p.teamId === id && p.approved);
+            const container = document.getElementById('team-players');
+            
+            if(players.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center py-10 text-gray-500">No approved players yet</div>';
+            } else {
+                container.innerHTML = players.map((p, index) => `
+                    <div class="player-card relative">
+                        ${p.isSuspended ? '<div class="absolute top-2 right-2"><span class="suspended-badge">SUSPENDED</span></div>' : ''}
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="player-number">${index + 1}</div>
+                            <img src="${p.photo}" class="player-photo" onclick="showPlayer(${p.id})">
+                        </div>
+                        <h4 class="font-bold">${p.name}</h4>
+                        <p class="text-sm text-blue-600">${p.cardNumber}</p>
+                        ${p.isSuspended ? `<p class="text-xs text-red-600 mt-1">Suspended: ${p.suspensionReason}</p>` : ''}
+                        <div class="flex justify-center gap-4 mt-3">
+                            <div class="text-center flex-1"><i class="fas fa-futbol text-green-600"></i><p class="text-xl font-bold">${p.goals}</p><p class="text-xs">Goals</p></div>
+                            <div class="text-center flex-1"><i class="fas fa-exclamation-triangle text-yellow-600"></i><p class="text-xl font-bold">${p.yellowCards}</p><p class="text-xs">Yellow</p></div>
+                            <div class="text-center flex-1"><i class="fas fa-ban text-red-600"></i><p class="text-xl font-bold">${p.redCards}</p><p class="text-xs">Red</p></div>
+                        </div>
+                        <button onclick="showPlayer(${p.id})" class="mt-3 w-full bg-blue-50 text-blue-600 py-2 rounded text-sm">View Details</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function showPlayer(id) {
+            const p = DB.players.find(x => x.id === id);
+            const team = DB.teams.find(t => t.id === p.teamId);
+            
+            let history = p.matchHistory && p.matchHistory.length > 0 ? p.matchHistory.map(m => `
+                <div class="border-l-4 border-blue-900 pl-4 mb-4">
+                    <p class="font-bold">${m.event.toUpperCase()}</p>
+                    <p class="text-sm text-gray-500">${m.date} - ${m.minute}'</p>
+                </div>
+            `).join('') : '<p class="text-gray-500">No match history yet</p>';
+
+            document.getElementById('player-content').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="text-center">
+                        <img src="${p.photo}" class="w-35 h-45 object-cover rounded mx-auto mb-4">
+                        <h3 class="text-xl font-bold">${p.name}</h3>
+                        <p class="text-blue-600">${p.cardNumber}</p>
+                        <p class="text-sm text-gray-500">${team ? team.name : ''}</p>
+                        ${p.isSuspended ? '<p class="text-red-600 font-bold mt-2">⚠️ SUSPENDED</p>' : ''}
+                    </div>
+                    <div class="md:col-span-2">
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div><label class="form-label">ID/Passport/Entry</label><p class="font-medium">${p.idNumber}</p></div>
+                            <div><label class="form-label">Phone</label><p class="font-medium">${p.phone || 'Not provided'}</p></div>
+                            <div><label class="form-label">Country</label><p class="font-medium">${p.country}</p></div>
+                            <div><label class="form-label">County</label><p class="font-medium">${p.county}</p></div>
+                            <div class="md:col-span-2"><label class="form-label">Sub-County</label><p class="font-medium">${p.subCounty}</p></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-4 mb-6">
+                            <div class="text-center border rounded p-4"><i class="fas fa-futbol text-green-600 text-2xl"></i><p class="text-3xl font-bold">${p.goals}</p><p class="text-sm">Goals</p></div>
+                            <div class="text-center border rounded p-4"><i class="fas fa-exclamation-triangle text-yellow-600 text-2xl"></i><p class="text-3xl font-bold">${p.yellowCards}</p><p class="text-sm">Yellow</p></div>
+                            <div class="text-center border rounded p-4"><i class="fas fa-ban text-red-600 text-2xl"></i><p class="text-3xl font-bold">${p.redCards}</p><p class="text-sm">Red</p></div>
+                        </div>
+                        ${p.isSuspended ? `<div class="bg-red-50 border border-red-200 rounded p-4 mb-4"><p class="font-bold text-red-600">Suspension Details</p><p class="text-sm text-red-600">${p.suspensionReason}</p></div>` : ''}
+                        <h4 class="font-bold text-lg mb-3">Match History</h4>
+                        <div class="max-h-64 overflow-y-auto">${history}</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modal-player').classList.add('show');
+        }
+
+        function closePlayerModal() {
+            document.getElementById('modal-player').classList.remove('show');
+        }
+
+        // ==================== RENDER ALL ====================
+        function renderAll() {
+            updateSuspensions();
+            
+            // Nav
+            document.getElementById('nav-league-name').textContent = DB.league.name;
+            document.getElementById('nav-season').textContent = `(${DB.league.season})`;
+            
+            const navLogo = document.getElementById('nav-logo');
+            if(DB.league.logo) {
+                navLogo.src = DB.league.logo;
+                navLogo.style.background = 'transparent';
+            } else {
+                navLogo.src = 'image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="50%" x="50%" text-anchor="middle" fill="white" font-size="40" font-weight="bold">K</text></svg>';
+            }
+            
+            document.getElementById('home-title').textContent = DB.league.name;
+            document.getElementById('home-season').textContent = `Season ${DB.league.season}`;
+
+            // User
+            if(DB.user) {
+                document.getElementById('btn-login').classList.add('hidden');
+                document.getElementById('btn-logout').classList.remove('hidden');
+                document.getElementById('user-display').classList.remove('hidden');
+                document.getElementById('user-display').textContent = `${DB.user.name} (${DB.user.role})`;
+            } else {
+                document.getElementById('btn-login').classList.remove('hidden');
+                document.getElementById('btn-logout').classList.add('hidden');
+                document.getElementById('user-display').classList.add('hidden');
+            }
+
+            // News
+            document.getElementById('news-container').innerHTML = DB.news.slice(0, 3).map(n => `
+                <div class="border rounded p-4 relative">
+                    ${DB.user && DB.user.role === 'admin' ? `<i class="fas fa-trash delete-icon absolute top-2 right-2" onclick="deleteNewsItem(${n.id})"></i>` : ''}
+                    <span class="text-xs text-blue-600 font-bold">${n.category}</span>
+                    <h3 class="font-bold mt-2">${n.title}</h3>
+                    <p class="text-sm text-gray-600 mt-1">${n.content}</p>
+                </div>
+            `).join('');
+
+            // Team filter
+            const filter = document.getElementById('team-filter');
+            filter.innerHTML = `<div class="team-logo-item active" onclick="filterPlayers(0, this)"><div class="w-15 h-15 bg-gray-200 rounded-full flex items-center justify-center"><i class="fas fa-users"></i></div><p class="text-xs mt-1">All</p></div>`;
+            DB.teams.forEach(t => {
+                filter.innerHTML += `<div class="team-logo-item" onclick="filterPlayers(${t.id}, this)"><img src="${t.logo}"><p class="text-xs mt-1">${t.name}</p></div>`;
+            });
+
+            // Fixture dropdowns
+            const home = document.getElementById('fix-home');
+            const away = document.getElementById('fix-away');
+            const delTeam = document.getElementById('delete-team');
+            const delFix = document.getElementById('delete-fixture');
+            
+            home.innerHTML = '<option value="">Select Home Team</option>';
+            away.innerHTML = '<option value="">Select Away Team</option>';
+            delTeam.innerHTML = '<option value="">Select Team</option>';
+            delFix.innerHTML = '<option value="">Select Fixture</option>';
+            
+            DB.teams.forEach(t => { 
+                home.innerHTML += `<option value="${t.id}">${t.name}</option>`; 
+                away.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+                delTeam.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+            });
+
+            DB.fixtures.forEach(f => {
+                const h = DB.teams.find(t => t.id === f.home);
+                const a = DB.teams.find(t => t.id === f.away);
+                delFix.innerHTML += `<option value="${f.id}">${h?.name} vs ${a?.name} (${f.date})</option>`;
+            });
+
+            // Referee dropdown
+            const delRef = document.getElementById('delete-ref');
+            delRef.innerHTML = '<option value="">Select Referee</option>';
+            DB.referees.forEach(r => {
+                delRef.innerHTML += `<option value="${r.id}">${r.name}</option>`;
+            });
+
+            // News dropdown
+            const delNews = document.getElementById('delete-news');
+            delNews.innerHTML = '<option value="">Select News</option>';
+            DB.news.forEach(n => {
+                delNews.innerHTML += `<option value="${n.id}">${n.title}</option>`;
+            });
+
+            // Approved Players Filter Dropdown
+            const approvedFilter = document.getElementById('approved-players-filter');
+            approvedFilter.innerHTML = '<option value="all">All Teams</option>';
+            DB.teams.forEach(t => {
+                approvedFilter.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+            });
+
+            // Standings
+            const standings = DB.teams.map(team => {
+                const matches = DB.fixtures.filter(f => f.status === 'Finished' && (f.home === team.id || f.away === team.id));
+                let p=0, w=0, d=0, l=0, gf=0, ga=0, form=[];
+                matches.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(m => {
+                    p++;
+                    if(m.home === team.id) {
+                        gf += m.homeScore||0; ga += m.awayScore||0;
+                        if(m.homeScore > m.awayScore) { w++; form.push('W'); }
+                        else if(m.homeScore === m.awayScore) { d++; form.push('D'); }
+                        else { l++; form.push('L'); }
+                    } else {
+                        gf += m.awayScore||0; ga += m.homeScore||0;
+                        if(m.awayScore > m.homeScore) { w++; form.push('W'); }
+                        else if(m.awayScore === m.homeScore) { d++; form.push('D'); }
+                        else { l++; form.push('L'); }
+                    }
+                });
+                return { ...team, p, w, d, l, gf, ga, gd: gf-ga, pts: (w*3)+d, form: form.slice(-5) };
+            }).sort((a,b) => b.pts - a.pts || b.gd - a.gd);
+
+            document.getElementById('standings-body').innerHTML = standings.map((t, i) => `
+                <tr class="${i<4?'bg-green-50':''}">
+                    <td class="px-6 py-4 text-sm font-bold">${i+1}</td>
+                    <td class="px-6 py-4 text-sm flex items-center gap-2"><img src="${t.logo}" class="h-6 w-6">${t.name}</td>
+                    <td class="px-6 py-4 text-sm">${t.p}</td>
+                    <td class="px-6 py-4 text-sm">${t.w}</td>
+                    <td class="px-6 py-4 text-sm">${t.d}</td>
+                    <td class="px-6 py-4 text-sm">${t.l}</td>
+                    <td class="px-6 py-4 text-sm">${t.gf}</td>
+                    <td class="px-6 py-4 text-sm">${t.ga}</td>
+                    <td class="px-6 py-4 text-sm">${t.gd}</td>
+                    <td class="px-6 py-4 points-large text-blue-900">${t.pts}</td>
+                    <td class="px-6 py-4 text-sm"><div class="form-indicator">${t.form.map(r=>`<span class="form-${r.toLowerCase()}">${r}</span>`).join('')}</div></td>
+                </tr>
+            `).join('');
+
+            // Teams grid
+            document.getElementById('teams-grid').innerHTML = DB.teams.map(t => `
+                <div class="bg-white p-4 rounded shadow text-center cursor-pointer hover:shadow-lg" onclick="showTeamDetails(${t.id})">
+                    <img src="${t.logo}" class="h-16 w-16 mx-auto mb-2">
+                    <h4 class="font-bold text-sm">${t.name}</h4>
+                    <p class="text-xs text-gray-500">${t.ground}</p>
+                </div>
+            `).join('');
+
+            // Fixtures
+            const dates = [...new Set(DB.fixtures.map(f => f.date))].sort();
+            const selDate = DB.selectedDate || (dates.length > 0 ? dates[0] : null);
+            DB.selectedDate = selDate;
+            
+            if(dates.length > 0) {
+                document.getElementById('date-nav').innerHTML = dates.map(d => `
+                    <div class="date-nav-item ${d===selDate?'active':''}" onclick="selectDate('${d}')">${new Date(d).toLocaleDateString()}</div>
+                `).join('');
+            } else {
+                document.getElementById('date-nav').innerHTML = '<p class="text-gray-500 text-sm">No fixtures scheduled</p>';
+            }
+
+            const dateFixtures = DB.fixtures.filter(f => f.date === selDate);
+            
+            document.getElementById('fixtures-list').innerHTML = dateFixtures.filter(f => f.status === 'Scheduled').map(m => {
+                const h = DB.teams.find(t => t.id === m.home);
+                const a = DB.teams.find(t => t.id === m.away);
+                return `
+                    <div class="match-card">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-3">
+                                <img src="${h.logo}" class="h-10 w-10">
+                                <span class="font-medium">${h.name}</span>
+                            </div>
+                            <span class="text-gray-500 text-sm">vs</span>
+                            <div class="flex items-center gap-3">
+                                <span class="font-medium">${a.name}</span>
+                                <img src="${a.logo}" class="h-10 w-10">
+                            </div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500 mt-2">
+                            <span><i class="fas fa-clock mr-1"></i>${m.time || 'TBA'}</span>
+                            <span><i class="fas fa-map-marker-alt mr-1"></i>${m.venue}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('') || '<p class="text-gray-500">No fixtures</p>';
+
+            document.getElementById('results-list').innerHTML = dateFixtures.filter(f => f.status === 'Finished').map(m => {
+                const h = DB.teams.find(t => t.id === m.home);
+                const a = DB.teams.find(t => t.id === m.away);
+                return `
+                    <div class="match-card bg-green-50">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-3">
+                                <img src="${h.logo}" class="h-10 w-10">
+                                <span class="font-medium">${h.name}</span>
+                            </div>
+                            <span class="text-2xl font-bold">${m.homeScore} - ${m.awayScore}</span>
+                            <div class="flex items-center gap-3">
+                                <span class="font-medium">${a.name}</span>
+                                <img src="${a.logo}" class="h-10 w-10">
+                            </div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500 mt-2">
+                            <span><i class="fas fa-clock mr-1"></i>${m.time || 'TBA'}</span>
+                            <span><i class="fas fa-map-marker-alt mr-1"></i>${m.venue}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('') || '<p class="text-gray-500">No results</p>';
+
+            // Scorers
+            const scorers = DB.players.filter(p => p.approved && p.goals > 0).sort((a,b) => b.goals - a.goals).slice(0, 10);
+            document.getElementById('scorers-list').innerHTML = scorers.map((p, i) => {
+                const t = DB.teams.find(x => x.id === p.teamId);
+                return `<li class="flex items-center gap-3"><span class="h-8 w-8 bg-green-100 rounded-full flex items-center justify-center font-bold">${i+1}</span><img src="${p.photo}" class="h-10 w-8 rounded"><div class="flex-1"><p class="font-medium">${p.name}</p><p class="text-xs text-gray-500">${t?t.name:''}</p></div><span class="font-bold text-green-600">${p.goals}</span></li>`;
+            }).join('') || '<p class="text-gray-500">No goals scored yet</p>';
+
+            const cards = DB.players.filter(p => p.approved && (p.yellowCards > 0 || p.redCards > 0)).sort((a,b) => (b.redCards*3+b.yellowCards) - (a.redCards*3+a.yellowCards)).slice(0, 10);
+            document.getElementById('cards-list').innerHTML = cards.map((p, i) => {
+                const t = DB.teams.find(x => x.id === p.teamId);
+                return `<li class="flex items-center gap-3"><span class="h-8 w-8 bg-red-100 rounded-full flex items-center justify-center font-bold">${i+1}</span><img src="${p.photo}" class="h-10 w-8 rounded"><div class="flex-1"><p class="font-medium">${p.name}</p><p class="text-xs text-gray-500">${t?t.name:''}</p></div><span class="text-yellow-600 font-bold">${p.yellowCards}Y</span><span class="text-red-600 font-bold ml-2">${p.redCards}R</span></li>`;
+            }).join('') || '<p class="text-gray-500">No cards issued yet</p>';
+
+            // Manager players
+            if(DB.user && DB.user.role === 'manager') {
+                const myPlayers = DB.players.filter(p => p.teamId === DB.user.teamId);
+                document.getElementById('mgr-players-body').innerHTML = myPlayers.map(p => `
+                    <tr>
+                        <td class="px-6 py-4"><img src="${p.photo}" class="player-photo"></td>
+                        <td class="px-6 py-4 text-sm">${p.name}</td>
+                        <td class="px-6 py-4 text-sm">${p.cardNumber || 'Pending'}</td>
+                        <td class="px-6 py-4 text-sm">${p.isSuspended ? '<span class="suspended-badge">SUSPENDED</span>' : (p.approved ? '<span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">Approved</span>' : (p.rejectionReason ? '<span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs">Rejected</span>' : '<span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs">Pending</span>'))}</td>
+                        <td class="px-6 py-4 text-sm text-red-600">${p.rejectionReason || '-'}</td>
+                    </tr>
+                `).join('') || '<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">No players registered yet</td></tr>';
+            }
+
+            // Approved Players Table (Admin) with Filter
+            renderApprovedPlayers();
+
+            // Referee - ALL MATCHES
+            if(DB.user && DB.user.role === 'referee') {
+                const allMatches = DB.fixtures.filter(f => f.status === 'Scheduled');
+                const completed = DB.fixtures.filter(f => f.status === 'Finished');
+                
+                document.getElementById('ref-all-matches').innerHTML = allMatches.length > 0 ? allMatches.map(m => {
+                    const h = DB.teams.find(t => t.id === m.home);
+                    const a = DB.teams.find(t => t.id === m.away);
+                    return `
+                        <div class="match-card">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <img src="${h.logo}" class="h-10 w-10">
+                                    <span class="font-medium">${h.name}</span>
+                                </div>
+                                <span class="text-gray-500">vs</span>
+                                <div class="flex items-center gap-3">
+                                    <span class="font-medium">${a.name}</span>
+                                    <img src="${a.logo}" class="h-10 w-10">
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center mt-3">
+                                <div class="text-xs text-gray-500">
+                                    <span><i class="fas fa-calendar mr-1"></i>${m.date}</span>
+                                    <span class="ml-3"><i class="fas fa-clock mr-1"></i>${m.time}</span>
+                                    <span class="ml-3"><i class="fas fa-map-marker-alt mr-1"></i>${m.venue}</span>
+                                </div>
+                                <button onclick="openMatch(${m.id}, false)" class="bg-blue-600 text-white px-4 py-2 rounded text-sm">Enter Result</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('') : '<p class="text-gray-500">No upcoming matches</p>';
+
+                document.getElementById('ref-completed').innerHTML = completed.length > 0 ? completed.map(m => {
+                    const h = DB.teams.find(t => t.id === m.home);
+                    const a = DB.teams.find(t => t.id === m.away);
+                    return `
+                        <div class="match-card bg-green-50">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <img src="${h.logo}" class="h-10 w-10">
+                                    <span class="font-medium">${h.name}</span>
+                                </div>
+                                <span class="text-xl font-bold">${m.homeScore} - ${m.awayScore}</span>
+                                <div class="flex items-center gap-3">
+                                    <span class="font-medium">${a.name}</span>
+                                    <img src="${a.logo}" class="h-10 w-10">
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center mt-3">
+                                <div class="text-xs text-gray-500">
+                                    <span><i class="fas fa-calendar mr-1"></i>${m.date}</span>
+                                    <span class="ml-3"><i class="fas fa-clock mr-1"></i>${m.time}</span>
+                                </div>
+                                <button onclick="viewMatchReport(${m.id})" class="bg-blue-600 text-white px-4 py-2 rounded text-sm">View Report</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('') : '<p class="text-gray-500">No completed matches</p>';
+            }
+
+            // Player queue
+            filterPlayers(0, document.querySelector('.team-logo-item'));
+        }
+
+        function renderApprovedPlayers() {
+            const filterValue = document.getElementById('approved-players-filter').value;
+            let approvedPlayers = DB.players.filter(p => p.approved);
+            
+            if(filterValue !== 'all') {
+                approvedPlayers = approvedPlayers.filter(p => p.teamId === parseInt(filterValue));
+            }
+            
+            approvedPlayers.sort((a, b) => a.cardNumber.localeCompare(b.cardNumber));
+            
+            document.getElementById('approved-players-body').innerHTML = approvedPlayers.map((p, index) => {
+                const team = DB.teams.find(t => t.id === p.teamId);
+                return `
+                    <tr class="border-b">
+                        <td class="px-6 py-4 text-sm font-bold">${index + 1}</td>
+                        <td class="px-6 py-4 text-sm font-medium text-blue-600">${p.cardNumber}</td>
+                        <td class="px-6 py-4"><img src="${p.photo}" class="player-photo"></td>
+                        <td class="px-6 py-4 text-sm font-medium">${p.name}</td>
+                        <td class="px-6 py-4 text-sm">${team ? team.name : 'Unknown'}</td>
+                        <td class="px-6 py-4 text-sm">${p.idNumber}</td>
+                        <td class="px-6 py-4 text-sm">${p.country}</td>
+                        <td class="px-6 py-4 text-sm">${p.county}</td>
+                        <td class="px-6 py-4 text-sm">${p.subCounty}</td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="9" class="px-6 py-4 text-center text-gray-500">No approved players yet</td></tr>';
+        }
+
+        function selectDate(d) {
+            DB.selectedDate = d;
+            saveDB();
+            renderAll();
+        }
+
+        function notify(msg, type) {
+            const n = document.getElementById('notification');
+            n.textContent = msg;
+            n.className = `notification ${type}`;
+            n.classList.remove('hidden');
+            setTimeout(() => n.classList.add('hidden'), 3000);
+        }
+
+        // Initialize
+        initDB();
+    </script>
+</body>
+</html>
